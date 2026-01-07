@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Linien App</title>
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#003366">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+
+  <style>
+    :root{
+      --blue:#003366; --blue-2:#2b4da6; --red:#c00000;
+      --bg1:#ffffff; --bg2:#f5f7fa; --card:#ffffff; --text:#0f2147; --muted:#6b7aa3; --outline:#2b4da6;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      background:linear-gradient(135deg,var(--bg1),var(--bg2));
+      color:var(--text)
+    }
+
+    /* Header */
+    header{
+      position:sticky;top:0;z-index:10;
+      display:flex;align-items:center;
+      justify-content:space-between;
+      padding:10px 16px;background:var(--blue);
+      color:#fff;border-bottom:4px solid var(--blue-2)
+    }
+    header .left{
+      display:flex;align-items:center;gap:10px;
+      flex-shrink:0;
+    }
+    header img.logo{
+      width:42px;height:42px;border-radius:8px;object-fit:contain;
+      background:#fff;padding:4px
+    }
+    header .title{font-size:1.2rem;font-weight:800}
+
+    /* Rechts: Info + Dark Mode */
+    .header-right{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      flex-shrink:0;
+      margin-left:auto;
+    }
+
+    /* Layout */
+    .container{max-width:980px;margin:auto;padding:12px}
+    .controls{display:flex;flex-direction:column;gap:10px;margin:12px 0}
+    .search{
+      padding:12px;border-radius:12px;border:2px solid var(--outline);
+      font-size:16px;width:100%;background:#fff
+    }
+    .toggle-row{display:flex;gap:10px;flex-wrap:wrap}
+    .btn{
+      padding:10px 12px;border-radius:12px;background:var(--blue-2);
+      color:#fff;border:none;cursor:pointer;font-size:15px
+    }
+    .btn:hover{background:var(--red)}
+
+    .section{margin-top:16px}
+    .section-title{
+      display:flex;justify-content:space-between;align-items:center;
+      padding:10px;border-radius:12px;background:var(--card);
+      border:2px solid var(--outline);user-select:none;cursor:pointer
+    }
+    .section-title h2{
+      margin:0;color:var(--blue);font-size:1rem;
+      display:flex;align-items:center;gap:.5rem
+    }
+
+    /* Kartenraster */
+    .grid{
+      display:none;gap:10px;padding:10px;
+      grid-template-columns:repeat(auto-fit,minmax(160px,1fr))
+    }
+    .card{
+      background:var(--card);border:2px solid var(--outline);border-radius:12px;
+      padding:12px;box-shadow:0 4px 12px rgba(0,0,0,.06);
+      display:flex;align-items:center;gap:.6rem;text-align:left;
+      justify-content:flex-start
+    }
+    .card a{
+      flex:1;text-decoration:none;color:var(--red);
+      font-weight:800;font-size:1.05rem
+    }
+    .card .icon{font-size:1.1rem}
+
+    .footer{text-align:center;color:#666;padding:16px;font-size:.9rem;margin:16px 0 8px}
+    .greeting{text-align:center;color:#667;font-style:italic;margin:-6px 0 22px}
+
+    /* Modal (Info) */
+    .info-btn{background:none;border:none;cursor:pointer;padding:0}
+    .info-icon{height:36px;width:auto}
+    .modal{
+      display:none;
+      position:fixed;
+      z-index:2000;
+      left:0;
+      top:0;
+      width:100%;
+      height:100%;
+      overflow:auto;
+      background-color:rgba(0,0,0,.7);
+    }
+    .modal-content{
+      background-color:#fff;margin:10% auto;padding:20px;border-radius:16px;
+      width:90%;max-width:600px;color:#222;line-height:1.6;white-space:pre-line
+    }
+    .modal-content h2{margin-top:0;color:#005d20}
+    .close{color:#666;float:right;font-size:28px;font-weight:bold;cursor:pointer}
+    .close:hover{color:#000}
+
+    /* Dark Mode */
+    body.dark{
+      --bg1:#0d1117;--bg2:#0b1220;--card:#0f1629;
+      --text:#e6eefc;--muted:#9aa7c7;--outline:#29408a;
+    }
+    body.dark header{background:#0d1117;border-bottom-color:#29408a}
+    body.dark .search{border-color:#29408a;background:#0d1117;color:#e6eefc}
+    body.dark .btn{background:#29408a}
+    body.dark .section-title,
+    body.dark .card{border-color:#29408a}
+    body.dark .footer,body.dark .greeting{color:#9aa7c7}
+    body.dark .modal-content{background-color:#222;color:#f1f1f1}
+
+    /* Responsive Anpassungen für Handy-Hochformat */
+    @media(max-width:700px){
+      header{
+        flex-direction:column;
+        align-items:flex-start;
+        gap:6px;
+      }
+      header .title{
+        font-size:1.05rem;
+      }
+      .header-right{
+        margin-left:0;
+        align-self:flex-end;
+      }
+    }
+
+    /* Standard: Handy -> 3 Spalten */
+    @media(max-width:700px){
+      .grid{grid-template-columns:repeat(3,1fr)}
+    }
+
+    /* --- ZOB: mittig, gleich hoch (nur ZOB) --- */
+    #zobGrid .card{
+      min-height: 92px;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    #zobGrid .card .icon{
+      width: 28px;
+      display: inline-flex;
+      justify-content: center;
+    }
+    #zobGrid .card a{
+      flex: 0;
+      line-height: 1.15;
+      display: inline-block;
+    }
+
+    /* ZOB Hochformat -> 2 Spalten */
+    @media (max-width:700px) and (orientation:portrait){
+      #zobGrid{ grid-template-columns:repeat(2,1fr); }
+    }
+
+    /* ✅ EINZIGE NEUE ÄNDERUNG: E-Wagen mittig zentrieren */
+    #ewagenGrid{ justify-content: center; }
+    #ewagenGrid .card{
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+    #ewagenGrid .card .icon{
+      width: 28px;
+      display: inline-flex;
+      justify-content: center;
+    }
+    #ewagenGrid .card a{
+      flex: 0;
+      display: inline-block;
+    }
+
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="left">
+    <img src="./Haltestellensybol.png.png" alt="Haltestellensymbol" class="logo">
+    <div class="title">Linien App</div>
+  </div>
+
+  <div class="header-right">
+    <button id="infoBtn" class="info-btn" aria-label="Info">
+      <img src="./Info Button Haltestellensymbol Text.wbp.webp" alt="Info" class="info-icon">
+    </button>
+    <button id="darkToggle" class="btn">🌙 Dark Mode</button>
+  </div>
+</header>
+
+<!-- Info Modal -->
+<div id="infoModal" class="modal" aria-hidden="true">
+  <div class="modal-content">
+    <span class="close">&times;</span>
+    <h2>Information & Hintergründe</h2>
+
+    Hallo Girls, hallo Guys, liebe Kolleginnen und Kollegen,
+
+    Mein Ansporn, diese App zu bauen, basierte ursprünglich auf eigenen Erfahrungen aus meiner Einarbeitung sowie den ersten Wochen und Monaten allein auf Linie.
+
+    Meine ersten Monate waren sehr lebhaft, lehrreich und spannend. Nicht selten habe ich mir solch ein kompakt zusammengestelltes Werkzeug gewünscht.
+
+    Ich begegne und tausche mich tagtäglich mit Kolleginnen und Kollegen aus, die ähnliche Erfahrungen gemacht haben – etwa, wenn Fahrgäste nach Abfahrtszeiten, Linien, Anschlusslinien oder Haltestellen fragen.
+
+    Anfangs hatte ich auch „Kribbeln“ im Bauch, wenn auf Web-Comm ein E-Wagen aufgeführt war – ist bitte nicht mit dem anderen Kribbeln zu verwechseln 😊
+
+    Drum war es mir wichtig, eine aktuelle Wegbeschreibung inkl. E-Wagen zur Hand zu haben.
+
+    Kurz gesagt: Ich denke, dass diese Tools uns auf Linie, aber auch unseren Fahrgästen, bei Fragen unterstützen können (Stichwort: Kundenbarometer 😊).
+
+    Selbstverständl
+    Anregungen oder Verbesserungswünsche sind immer gern gesehen und erwünscht. Bitte nicht zögern – kommt gern auf mich zu.
+
+    Die Quellen der Verlinkungen zu den SB-, SL-, NE- und X-Linien stammen aus unserer Webseite.
+    Die Wegbeschreibungen sind aktuell, trotz allem, alle ohne Gewähr.
+
+    Ich wünsche euch beste Gesundheit, allzeit eine sichere und angenehme Fahrt.
+
+    Beste und herzliche Grüße  
+    Atnan
+  </div>
+</div>
+
+<main class="container">
+
+  <div class="controls">
+    <input id="search" class="search" placeholder="Linie suchen (z. B. SB20, 210, NE7, X42 …)">
+    <div class="toggle-row">
+      <button class="btn" onclick="expandAll()">Alle öffnen</button>
+      <button class="btn" onclick="collapseAll()">Alle schließen</button>
+    </div>
+  </div>
+
+  <!-- SB -->
+  <section class="section">
+    <div class="section-title" onclick="toggle('sbGrid')">
+      <h2>🚍 SB-Linien</h2><div id="sbToggle">▼</div>
+    </div>
+    <div id="sbGrid" class="grid"></div>
+  </section>
+
+  <!-- Stadt -->
+  <section class="section">
+    <div class="section-title" onclick="toggle('stadtGrid')">
+      <h2>🚌 Stadtlinien</h2><div id="stadtToggle">▼</div>
+    </div>
+    <div id="stadtGrid" class="grid"></div>
+  </section>
+
+  <!-- NE -->
+  <section class="section">
+    <div class="section-title" onclick="toggle('neGrid')">
+      <h2>🌙 NE-Linien</h2><div id="neToggle">▼</div>
+    </div>
+    <div id="neGrid" class="grid"></div>
+  </section>
+
+  <!-- X -->
+  <section class="section">
+    <div class="section-title" onclick="toggle('xGrid')">
+      <h2>🚏 X-Linien</h2><div id="xToggle">▼</div>
+    </div>
+    <div id="xGrid" class="grid"></div>
+  </section>
+
+  <!-- Herten -->
+  <section class="section">
+    <div class="section-title" onclick="toggle('hertenGrid')">
+      <h2>🚌 Linienweg Herten</h2><div id="hertenToggle">▼</div>
+    </div>
+    <div id="hertenGrid" class="grid"></div>
+  </section>
+
+  <!-- E-Wagen -->
+  <section class="section">
+    <div class="section-title" onclick="toggle('ewagenGrid')">
+      <h2>🚌 E-Wagen</h2><div id="ewagenToggle">▼</div>
+    </div>
+    <div id="ewagenGrid" class="grid"></div>
+  </section>
+
+  <!-- ZOB´s -->
+  <section class="section">
+    <div class="section-title" onclick="toggle('zobGrid')">
+      <h2>🚌 ZOB´s</h2><div id="zobToggle">▼</div>
+    </div>
+    <div id="zobGrid" class="grid"></div>
+  </section>
+
+  <!-- automatische Datumsausgabe -->
+  <div class="footer" id="lastUpdate">Letzte Aktualisierung:</div>
+
+  <div class="greeting">
+    Ich wünsche euch beste Gesundheit, allzeit eine sichere und angenehme Fahrt.<br>
+    Herzliche Grüße, <strong>Atnan</strong>
+  </div>
+
+</main>
+
+<script>
+/* ===== Linienlisten ===== */
+const sb=["SB16","SB18","SB20","SB22","SB24","SB25","SB26","SB27","SB28","SB29","SB36","SB49","SB91"];
+const stadt=["200","201","202","203","204","208","209","210","211","212","213","214","215","219","220","221","223","224","225","226","227","230","231","232","233","234","235","236","237","238","239","243","244","245","246","247","249","251","252","253","254","255","257","258","260","261","262","263","264","265","266","267","268","272","273","274","276","278","280","281","283","284","285","286","288","289","291","294","296","298","979"];
+const ne=["NE1","NE2","NE3","NE5","NE6","NE7","NE8","NE9","NE11","NE14","NE16","NE18","NE19","NE21"];
+const xlinien=["X5","X13","X42"];
+const HERTEN=["SB20","SB22","SB24","SB27","SB49","210","211","212","213","214","215","224","230","231","232","233","234","235","236","237","238","239","243","244","245","246","247","249","284","201"];
+
+/* E-Wagen – 21 Dateien, exakt wie im PDF-Ordner */
+const ewagen=[
+  "21052.pdf","21053.pdf","21271.pdf",
+  "22471..pdf","22471.pdf","22473.pdf","22475.pdf",
+  "23051.pdf","23151.pdf","23251.pdf",
+  "23453.pdf","23456.pdf",
+  "24471.pdf","24473.pdf","24751.pdf",
+  "24801.pdf","24973..pdf","24973.pdf",
+  "2453.pdf","4352.pdf","28375.pdf"
+];
+
+const zobs=[
+  "Berliner Platz.pdf",
+  "Bottrop Bf..pdf",
+  "Datteln Bf..pdf",
+  "Dorsten Bf..pdf",
+  "GE-Buer Rathaus.pdf",
+  "Gladbeck Bf..pdf",
+  "Haltern Bf..pdf",
+  "Herten Mitte.pdf",
+  "Marl Bf..pdf",
+  "Recklinghausen Bf..pdf"
+];
+
+const fileMap={
+"200":"web_200.pdf","201":"web_201.pdf","202":"web_202.pdf","203":"web_203.pdf","204":"web_204.pdf",
+"208":"web_208.pdf","209":"web_209.pdf","210":"web_210.pdf","211":"web_211.pdf","212":"web_212.pdf",
+"213":"web_213.pdf","214":"web_214.pdf","215":"web_215.pdf","219":"web_219.pdf","220":"web_220.pdf",
+"221":"web_221.pdf","223":"web_223.pdf","224":"web_224.pdf","225":"web_225.pdf","226":"web_226.pdf",
+"227":"web_227.pdf","230":"web_230.pdf","231":"web_231.pdf","232":"web_232.pdf","233":"web_233.pdf",
+"234":"web_234.pdf","235":"web_235.pdf","236":"web_236-237.pdf","237":"web_236-237.pdf","238":"web_238.pdf",
+"239":"web_239.pdf","243":"web_243.pdf","244":"web_244.pdf","246":"web_246.pdf","247":"web_247.pdf",
+"249":"web_249.pdf","251":"web_251.pdf","252":"web_252.pdf","253":"web_253.pdf","254":"web_254.pdf",
+"255":"web_255.pdf","257":"web_257.pdf","258":"web_258.pdf","260":"web_260_265.pdf","265":"web_260_265.pdf",
+"261":"web_261_262.pdf","262":"web_261_262.pdf","263":"web_263.pdf","264":"web_264.pdf","266":"web_266.pdf",
+"267":"web_267.pdf","268":"web_268_979.pdf","979":"web_268_979.pdf",
+"272":"web_272.pdf","273":"web_273.pdf","274":"web_274.pdf","276":"web_276.pdf","278":"web_278.pdf",
+"280":"web_280.pdf","281":"web_281.pdf","283":"web_283.pdf","284":"web_284.pdf","285":"web_285.pdf",
+"286":"web_286.pdf","288":"web_288.pdf","289":"web_289.pdf","291":"web_291.pdf","294":"web_294.pdf",
+"296":"web_296.pdf","298":"web_298.pdf",
+"SB16":"web_SB16.pdf","SB18":"web_SB18.pdf","SB20":"web_SB20.pdf","SB22":"web_SB22.pdf","SB24":"web_SB24.pdf",
+"SB25":"web_SB25.pdf","SB26":"web_SB26.pdf","SB27":"web_SB27.pdf","SB28":"web_SB28.pdf","SB29":"web_SB29.pdf",
+"SB36":"web_SB36.pdf","SB49":"web_SB49.pdf","SB91":"web_SB91.pdf",
+"X42":"web_x42.pdf"
+};
+
+/* rendering */
+function iconFor(g){ if(g==='NE')return'🌙'; if(g==='X')return'🚏'; return'🚌'; }
+
+function makeCard(line,group){
+  const d=document.createElement('div'); d.className='card';
+
+  if(group==='HERTEN'){
+    const a=document.createElement('a');
+    a.textContent=`${line} — Linienweg (PDF)`;
+    a.href=`./pdfs/${encodeURIComponent(line)}.pdf`; a.target='_blank'; a.rel='noopener';
+    d.appendChild(a); return d;
+  }
+
+  if(group==='EWAGEN'){
+    const i=document.createElement('span'); i.className='icon'; i.textContent='🚌';
+    const a=document.createElement('a');
+    a.textContent=' '+line.replace(/\.pdf$/i,'');
+    a.href='./pdfs/'+encodeURIComponent(line); a.target='_blank'; a.rel='noopener';
+    d.appendChild(i); d.appendChild(a); return d;
+  }
+
+  if(group==='ZOB'){
+    const i=document.createElement('span'); i.className='icon'; i.textContent='🚌';
+    const a=document.createElement('a');
+    a.textContent=' '+line.replace(/\.pdf$/i,'');
+    a.href='./pdfs/'+encodeURIComponent(line);
+    a.target='_blank'; a.rel='noopener';
+    d.appendChild(i); d.appendChild(a); return d;
+  }
+
+  const i=document.createElement('span'); i.className='icon'; i.textContent=iconFor(group);
+  const a=document.createElement('a'); a.textContent=` ${line}`;
+  const f=fileMap[line] || `${line}.pdf`;
+  a.href='./pdfs/'+encodeURIComponent(f); a.target='_blank'; a.rel='noopener';
+  d.appendChild(i); d.appendChild(a); return d;
+}
+
+function fillGrid(id,arr,g){
+  const el=document.getElementById(id); el.innerHTML='';
+  arr.forEach(l=>el.appendChild(makeCard(l,g)));
+}
+
+function populate(){
+  fillGrid('sbGrid',sb,'SB');
+  fillGrid('stadtGrid',stadt,'STADT');
+  fillGrid('neGrid',ne,'NE');
+  fillGrid('xGrid',xlinien,'X');
+  fillGrid('hertenGrid',HERTEN,'HERTEN');
+  fillGrid('ewagenGrid',ewagen,'EWAGEN');
+  fillGrid('zobGrid',zobs,'ZOB');
+}
+
+/* Auf-/Zu */
+function toggle(id){
+  const el=document.getElementById(id);
+  const show=(el.style.display!=='grid');
+  el.style.display=show?'grid':'none';
+  const t=document.getElementById(id.replace('Grid','Toggle'));
+  if(t) t.textContent=show?'▲':'▼';
+}
+function expandAll(){
+  ['sbGrid','stadtGrid','neGrid','xGrid','hertenGrid','ewagenGrid','zobGrid'].forEach(id=>{
+    document.getElementById(id).style.display='grid';
+    const t=document.getElementById(id.replace('Grid','Toggle'));
+    if(t) t.textContent='▲';
+  });
+}
+function collapseAll(){
+  ['sbGrid','stadtGrid','neGrid','xGrid','hertenGrid','ewagenGrid','zobGrid'].forEach(id=>{
+    document.getElementById(id).style.display='none';
+    const t=document.getElementById(id.replace('Grid','Toggle'));
+    if(t) t.textContent='▼';
+  });
+}
+
+/* Suche */
+const sectionsMeta=[
+  {gridId:'sbGrid',toggleId:'sbToggle'},
+  {gridId:'stadtGrid',toggleId:'stadtToggle'},
+  {gridId:'neGrid',toggleId:'neToggle'},
+  {gridId:'xGrid',toggleId:'xToggle'},
+  {gridId:'hertenGrid',toggleId:'hertenToggle'},
+  {gridId:'ewagenGrid',toggleId:'ewagenToggle'},
+  {gridId:'zobGrid',toggleId:'zobToggle'},
+];
+
+function resetSearch(){
+  sectionsMeta.forEach(({gridId,toggleId})=>{
+    const grid=document.getElementById(gridId);
+    Array.from(grid.children).forEach(card=>card.style.display='flex');
+    grid.style.display='none';
+    document.getElementById(toggleId).textContent='▼';
+  });
+}
+
+const search=document.getElementById('search');
+search.addEventListener('input', ()=>{
+  const q=search.value.trim().toLowerCase();
+  if(!q){ resetSearch(); return; }
+
+  sectionsMeta.forEach(({gridId,toggleId})=>{
+    const grid=document.getElementById(gridId);
+    let has=false;
+    Array.from(grid.children).forEach(card=>{
+      const m=card.textContent.toLowerCase().includes(q);
+      card.style.display=m?'flex':'none';
+      if(m) has=true;
+    });
+    grid.style.display=has?'grid':'none';
+    document.getElementById(toggleId).textContent=has?'▲':'▼';
+  });
+});
+
+/* Modal */
+const modal=document.getElementById('infoModal');
+const infoBtn=document.getElementById('infoBtn');
+const closeBtn=document.querySelector('.close');
+
+infoBtn.addEventListener('click',()=>{ 
+  modal.style.display='block';
+  modal.setAttribute('aria-hidden','false');
+});
+closeBtn.addEventListener('click',()=>{ 
+  modal.style.display='none';
+  modal.setAttribute('aria-hidden','true');
+});
+window.addEventListener('click',e=>{ 
+  if(e.target===modal){
+    modal.style.display='none';
+    modal.setAttribute('aria-hidden','true');
+  }
+});
+
+/* Dark Mode */
+const darkToggleBtn=document.getElementById('darkToggle');
+function updateDarkLabel(){
+  const isDark=document.body.classList.contains('dark');
+  darkToggleBtn.textContent=isDark?'☀️ Light Mode':'🌙 Dark Mode';
+}
+darkToggleBtn.addEventListener('click',()=>{
+  document.body.classList.toggle('dark');
+  updateDarkLabel();
+});
+updateDarkLabel();
+
+/* Automatisches Datum */
+const months=[
+  "Januar","Februar","März","April","Mai","Juni",
+  "Juli","August","September","Oktober","November","Dezember"
+];
+const today=new Date();
+const formatted=`${today.getDate()}. ${months[today.getMonth()]} ${today.getFullYear()}`;
+document.getElementById("lastUpdate").textContent=`Letzte Aktualisierung: ${formatted}`;
+
+/* Start */
+populate();
+</script>
+
+</body>
+</html>
